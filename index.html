@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0d0d0d" />
+<title>Check je staat</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0d0d0d; color: #f2f0ea;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  textarea, input { font-family: inherit; }
+  ::placeholder { color: #6b6963; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 20px 120px; }
+  .eyebrow { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #b08968; font-weight: 600; }
+  h1 { font-size: 24px; font-weight: 700; margin: 6px 0 20px; }
+  h2 { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #a09d92; margin: 0 0 12px; }
+  .card { background: #17171599; border: 1px solid #2a2a28; border-radius: 14px; padding: 16px; }
+  .navbar { display: flex; align-items: center; gap: 8px; padding: 18px 20px 12px; border-bottom: 1px solid #201f1c; }
+  .tabs { display: flex; background: #161513; border-radius: 999px; padding: 4px; gap: 4px; }
+  .tab-btn { border: none; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; background: transparent; color: #8a887f; }
+  .tab-btn.active { background: #2a2925; color: #f2f0ea; }
+  .stoplicht-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+  .stoplicht-card { padding: 18px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-radius: 14px; border: 1px solid #2a2a28; background: #17171599; }
+  .dot { border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .stoplicht-label { font-size: 14px; font-weight: 700; }
+  .stoplicht-sub { font-size: 11px; color: #a09d92; }
+  textarea.entry-text { width: 100%; resize: vertical; background: #141412; border: 1px solid #2a2a28; border-radius: 14px; padding: 14px; color: #f2f0ea; font-size: 14px; line-height: 1.5; outline: none; }
+  .save-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, #0d0d0d 30%); }
+  .save-btn { width: 100%; padding: 15px; border-radius: 14px; border: none; font-size: 15px; font-weight: 700; background: #2a2925; color: #6b6963; }
+  .save-btn.enabled { background: #f2f0ea; color: #0d0d0d; }
+  .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #f2f0ea; color: #0d0d0d; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .error { color: #C17F6B; font-size: 12.5px; }
+  .period-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
+  .period-btn { border: none; border-radius: 10px; padding: 10px 4px; font-size: 12.5px; font-weight: 700; background: #161513; color: #8a887f; }
+  .period-btn.active { background: #2a2925; color: #f2f0ea; }
+  .nav-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .nav-arrow { background: #161513; border: none; border-radius: 10px; padding: 8px; color: #c9c6bc; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 6px; }
+  .stat-card { padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .entry-card { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .entry-header { display: flex; align-items: center; justify-content: space-between; }
+  .entry-meta { display: flex; align-items: center; gap: 8px; }
+  .icon-btn { background: transparent; border: none; color: #8a887f; padding: 6px; }
+  .refresh-btn { border: 1px solid #2a2a28; border-radius: 999px; padding: 5px 12px; background: transparent; color: #a09d92; font-size: 11.5px; font-weight: 600; }
+  .settings-btn { background: transparent; border: 1px solid #2a2a28; border-radius: 999px; padding: 5px 12px; color: #a09d92; font-size: 11.5px; font-weight: 600; margin-left: auto; }
+  .modal-backdrop { position: fixed; inset: 0; background: #000000cc; display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+  .modal { background: #17171f; border: 1px solid #2a2a28; border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; }
+  .modal input { width: 100%; background: #141412; border: 1px solid #2a2a28; border-radius: 10px; padding: 10px; color: #f2f0ea; font-size: 13.5px; margin-bottom: 10px; outline: none; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 6px; }
+  .btn-primary { flex: 1; border: none; border-radius: 10px; padding: 10px; background: #f2f0ea; color: #0d0d0d; font-size: 13px; font-weight: 700; }
+  .btn-secondary { flex: 1; border: 1px solid #2a2a28; border-radius: 10px; padding: 10px; background: transparent; color: #c9c6bc; font-size: 13px; font-weight: 700; }
+  .delete-confirm { margin-top: 10px; padding: 10px; border-radius: 10px; background: #1c1512; border: 1px solid #3a2620; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+const STOPLICHT = [
+  { key: 'groen', label: 'Groen', sub: 'In balans', color: '#8FA878' },
+  { key: 'oranje', label: 'Oranje', sub: 'Niet optimaal', color: '#D4A15A' },
+  { key: 'rood', label: 'Rood', sub: 'Niet stabiel', color: '#C17F6B' },
+];
+
+let state = {
+  screen: 'home',
+  entries: [],
+  loaded: false,
+  error: '',
+  selected: null,
+  text: '',
+  saving: false,
+  toast: '',
+  period: 'day',
+  refDate: new Date(),
+  editingId: null,
+  editStoplicht: null,
+  editText: '',
+  confirmDeleteId: null,
+  showSettings: false,
+  lastSync: null,
+  refreshing: false,
+};
+
+function getConfig() {
+  return {
+    binId: localStorage.getItem('jsonbin_bin_id') || '',
+    key: localStorage.getItem('jsonbin_key') || '',
+  };
+}
+function setConfig(binId, key) {
+  localStorage.setItem('jsonbin_bin_id', binId);
+  localStorage.setItem('jsonbin_key', key);
+}
+function hasConfig() {
+  const c = getConfig();
+  return !!(c.binId && c.key);
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function formatDateTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function startOfWeek(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = (day === 0 ? -6 : 1) - day;
+  date.setDate(date.getDate() + diff);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+function getRange(period, refDate) {
+  const d = new Date(refDate);
+  if (period === 'day') {
+    return [new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0), new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999)];
+  }
+  if (period === 'week') {
+    const monday = startOfWeek(d);
+    const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6); sunday.setHours(23, 59, 59, 999);
+    return [monday, sunday];
+  }
+  if (period === 'month') {
+    return [new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0), new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999)];
+  }
+  return [new Date(d.getFullYear(), 0, 1, 0, 0, 0, 0), new Date(d.getFullYear(), 11, 31, 23, 59, 59, 999)];
+}
+function shiftDate(period, refDate, dir) {
+  const d = new Date(refDate);
+  if (period === 'day') d.setDate(d.getDate() + dir);
+  if (period === 'week') d.setDate(d.getDate() + 7 * dir);
+  if (period === 'month') d.setMonth(d.getMonth() + dir);
+  if (period === 'year') d.setFullYear(d.getFullYear() + dir);
+  return d;
+}
+function periodLabel(period, refDate) {
+  const [start, end] = getRange(period, refDate);
+  if (period === 'day') return start.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  if (period === 'week') return `${start.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} - ${end.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  if (period === 'month') return start.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
+  return String(start.getFullYear());
+}
+
+async function loadEntries() {
+  if (!hasConfig()) { state.loaded = true; render(); return; }
+  const { binId, key } = getConfig();
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, { headers: { 'X-Master-Key': key } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    state.entries = (data && data.record && Array.isArray(data.record.entries)) ? data.record.entries : [];
+    state.error = '';
+  } catch (e) {
+    state.error = 'Ophalen mislukt: ' + e.message;
+  } finally {
+    state.lastSync = new Date();
+    state.loaded = true;
+    render();
+  }
+}
+
+async function persist(next) {
+  const { binId, key } = getConfig();
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': key },
+      body: JSON.stringify({ entries: next }),
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    state.error = '';
+  } catch (e) {
+    state.error = 'Opslaan mislukt: ' + e.message;
+  }
+}
+
+async function handleSave() {
+  if (!state.selected) return;
+  state.saving = true; render();
+  const entry = { id: uid(), timestamp: new Date().toISOString(), stoplicht: state.selected, text: state.text.trim() };
+  const next = [entry, ...state.entries];
+  state.entries = next;
+  await persist(next);
+  state.saving = false;
+  state.selected = null;
+  state.text = '';
+  state.toast = 'Opgeslagen';
+  render();
+  setTimeout(() => { state.toast = ''; render(); }, 2200);
+}
+
+async function saveEdit(id) {
+  const next = state.entries.map(e => e.id === id ? { ...e, stoplicht: state.editStoplicht, text: state.editText.trim() } : e);
+  state.entries = next;
+  await persist(next);
+  state.editingId = null; state.editStoplicht = null; state.editText = '';
+  render();
+}
+async function deleteEntry(id) {
+  const next = state.entries.filter(e => e.id !== id);
+  state.entries = next;
+  await persist(next);
+  state.confirmDeleteId = null;
+  render();
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function renderSettingsModal() {
+  const c = getConfig();
+  return `
+  <div class="modal-backdrop">
+    <div class="modal">
+      <h2 style="margin-bottom:6px;">JSONBin instellingen</h2>
+      <p class="sub">Vul je Bin ID en X-Master-Key in (jsonbin.io dashboard). Wordt lokaal op dit apparaat/browser opgeslagen.</p>
+      <input id="cfg-bin" placeholder="Bin ID" value="${esc(c.binId)}" />
+      <input id="cfg-key" placeholder="X-Master-Key" value="${esc(c.key)}" />
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="saveSettings()">Opslaan</button>
+        <button class="btn-secondary" onclick="state.showSettings=false; render();">Annuleren</button>
+      </div>
+    </div>
+  </div>`;
+}
+function saveSettings() {
+  const binId = document.getElementById('cfg-bin').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  setConfig(binId, key);
+  state.showSettings = false;
+  render();
+  loadEntries();
+}
+
+function renderHome() {
+  return `
+  <div class="wrap">
+    <div class="eyebrow">Check je staat</div>
+    <h1>Hoe voel je je nu?</h1>
+    <div class="card" style="margin-bottom:24px;">
+      <p style="margin:0;font-size:14px;line-height:1.5;color:#c9c6bc;">
+        <span style="color:#f2f0ea;font-weight:600;">Even pauzeren. </span>
+        <span style="color:#a09d92;">Voor je verder gaat - hoe sta je er nu emotioneel voor? Eerlijk zijn helpt je beter beslissingen nemen.</span>
+      </p>
+    </div>
+    <h2>Stoplicht check</h2>
+    <p class="sub">Hoe sta je er op dit moment voor?</p>
+    <div class="stoplicht-grid">
+      ${STOPLICHT.map(s => `
+        <button class="stoplicht-card" style="${state.selected === s.key ? `border:1.5px solid ${s.color}; background:${s.color}1a;` : ''}" onclick="state.selected='${s.key}'; render();">
+          <span class="dot" style="width:26px;height:26px;background:${s.color};"></span>
+          <span class="stoplicht-label">${s.label}</span>
+          <span class="stoplicht-sub">${s.sub}</span>
+        </button>`).join('')}
+    </div>
+    <h2>Gedachten en emoties</h2>
+    <p class="sub">Wat speelt er op dit moment?</p>
+    <textarea class="entry-text" rows="6" placeholder="Beschrijf je gedachten en emoties op dit moment..." oninput="state.text=this.value;">${esc(state.text)}</textarea>
+    ${state.error ? `<p class="error" style="margin-top:12px;">${esc(state.error)}</p>` : ''}
+  </div>
+  <div class="save-bar">
+    <div style="max-width:480px;margin:0 auto;">
+      <button class="save-btn ${state.selected ? 'enabled' : ''}" ${!state.selected || state.saving ? 'disabled' : ''} onclick="handleSave()">
+        ${state.saving ? 'Opslaan...' : 'Opslaan'}
+      </button>
+    </div>
+  </div>
+  ${state.toast ? `<div class="toast">✓ ${esc(state.toast)}</div>` : ''}
+  `;
+}
+
+function renderOverview() {
+  const [rangeStart, rangeEnd] = getRange(state.period, state.refDate);
+  const filtered = state.entries
+    .filter(e => { const t = new Date(e.timestamp).getTime(); return t >= rangeStart.getTime() && t <= rangeEnd.getTime(); })
+    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+  const stats = { groen: 0, oranje: 0, rood: 0 };
+  filtered.forEach(e => { if (stats[e.stoplicht] !== undefined) stats[e.stoplicht]++; });
+
+  return `
+  <div class="wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div class="eyebrow">Overzicht</div>
+      <button class="refresh-btn" onclick="handleRefresh()">${state.refreshing ? 'Verversen...' : 'Ververs'}</button>
+    </div>
+    <h1 style="margin-bottom:4px;">Terugblik</h1>
+    <p style="font-size:11.5px;color:#6b6963;margin:0 0 20px;">
+      ${state.entries.length} invoer${state.entries.length === 1 ? '' : 'en'} totaal in opslag
+      ${state.lastSync ? ' · laatst gecontroleerd ' + state.lastSync.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : ''}
+    </p>
+    ${state.error ? `<p class="error" style="margin:-14px 0 20px;">${esc(state.error)}</p>` : ''}
+    ${!hasConfig() ? `<p class="error" style="margin:-14px 0 20px;">Nog geen JSONBin ingesteld. Klik op ⚙ Instellingen.</p>` : ''}
+
+    <div class="period-grid">
+      ${['day','week','month','year'].map(p => `<button class="period-btn ${state.period === p ? 'active' : ''}" onclick="state.period='${p}'; render();">${{day:'Dag',week:'Week',month:'Maand',year:'Jaar'}[p]}</button>`).join('')}
+    </div>
+    <div class="nav-row">
+      <button class="nav-arrow" onclick="state.refDate=shiftDate(state.period,state.refDate,-1); render();">‹</button>
+      <span style="font-size:14px;font-weight:700;text-transform:capitalize;text-align:center;flex:1;">${periodLabel(state.period, state.refDate)}</span>
+      <button class="nav-arrow" onclick="state.refDate=shiftDate(state.period,state.refDate,1); render();">›</button>
+    </div>
+    <div class="stats-grid">
+      ${STOPLICHT.map(s => `
+        <div class="card stat-card">
+          <span class="dot" style="width:18px;height:18px;background:${s.color};"></span>
+          <span style="font-size:20px;font-weight:700;">${stats[s.key]}</span>
+          <span class="stoplicht-sub">${s.label}</span>
+        </div>`).join('')}
+    </div>
+    <p style="font-size:12.5px;color:#8a887f;margin:6px 0 20px;">${filtered.length} check-in${filtered.length === 1 ? '' : 's'} in deze periode</p>
+
+    ${filtered.length === 0 ? `<div class="card" style="text-align:center;color:#8a887f;font-size:13.5px;">Nog geen invoer voor deze periode.</div>` :
+      filtered.map(entry => {
+        const meta = STOPLICHT.find(s => s.key === entry.stoplicht);
+        if (state.editingId === entry.id) {
+          return `
+          <div class="card entry-card">
+            <div class="stoplicht-grid" style="margin-bottom:0;">
+              ${STOPLICHT.map(s => `
+                <button class="stoplicht-card" style="padding:10px 4px;${state.editStoplicht === s.key ? `border:1.5px solid ${s.color};background:${s.color}1a;` : ''}" onclick="state.editStoplicht='${s.key}'; render();">
+                  <span class="dot" style="width:14px;height:14px;background:${s.color};"></span>
+                  <span style="font-size:11.5px;font-weight:700;">${s.label}</span>
+                </button>`).join('')}
+            </div>
+            <textarea class="entry-text" rows="4" oninput="state.editText=this.value;">${esc(state.editText)}</textarea>
+            <div class="modal-actions">
+              <button class="btn-primary" onclick="saveEdit('${entry.id}')">Opslaan</button>
+              <button class="btn-secondary" onclick="state.editingId=null; render();">Annuleren</button>
+            </div>
+          </div>`;
+        }
+        return `
+        <div class="card entry-card">
+          <div class="entry-header">
+            <div class="entry-meta">
+              <span class="dot" style="width:14px;height:14px;background:${meta.color};"></span>
+              <span style="font-size:13px;font-weight:700;">${meta.label}</span>
+              <span style="font-size:12px;color:#8a887f;">${formatDateTime(entry.timestamp)}</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button class="icon-btn" onclick="state.editingId='${entry.id}'; state.editStoplicht='${entry.stoplicht}'; state.editText=${JSON.stringify(entry.text)}; render();">✎</button>
+              <button class="icon-btn" onclick="state.confirmDeleteId='${entry.id}'; render();">🗑</button>
+            </div>
+          </div>
+          ${entry.text ? `<p style="margin:0;font-size:13.5px;line-height:1.5;color:#c9c6bc;white-space:pre-wrap;">${esc(entry.text)}</p>` : ''}
+          ${state.confirmDeleteId === entry.id ? `
+            <div class="delete-confirm">
+              <span style="font-size:12.5px;color:#e0b8ab;">Definitief verwijderen?</span>
+              <div style="display:flex;gap:6px;">
+                <button onclick="deleteEntry('${entry.id}')" style="border:none;border-radius:8px;padding:6px 10px;background:#C17F6B;color:#2c1410;font-size:12px;font-weight:700;">Verwijder</button>
+                <button onclick="state.confirmDeleteId=null; render();" style="border:1px solid #3a2620;border-radius:8px;padding:6px 10px;background:transparent;color:#c9c6bc;font-size:12px;font-weight:700;">✕</button>
+              </div>
+            </div>` : ''}
+        </div>`;
+      }).join('')
+    }
+  </div>`;
+}
+
+function handleRefresh() {
+  state.refreshing = true; render();
+  loadEntries().then(() => { state.refreshing = false; render(); });
+}
+
+function render() {
+  const root = document.getElementById('root');
+  root.innerHTML = `
+    <div class="navbar">
+      <div class="tabs">
+        <button class="tab-btn ${state.screen === 'home' ? 'active' : ''}" onclick="state.screen='home'; render();">Invoer</button>
+        <button class="tab-btn ${state.screen === 'overview' ? 'active' : ''}" onclick="state.screen='overview'; render();">Overzicht</button>
+      </div>
+      <button class="settings-btn" onclick="state.showSettings=true; render();">⚙ Instellingen</button>
+    </div>
+    ${!state.loaded ? `<div style="padding:24px;color:#8a887f;font-size:14px;">Laden...</div>` : (state.screen === 'home' ? renderHome() : renderOverview())}
+    ${state.showSettings ? renderSettingsModal() : ''}
+  `;
+}
+
+render();
+loadEntries();
+</script>
+</body>
+</html>
